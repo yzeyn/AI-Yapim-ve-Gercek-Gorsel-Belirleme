@@ -1,0 +1,7 @@
+# Veri ve model dosyaları (python main.py prepare / classic / cnn ile yeniden üretilir)
+data/
+models/
+__pycache__/
+*.pyc
+.venv/
+.vscode/
