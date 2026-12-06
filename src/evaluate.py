@@ -51,3 +51,36 @@ def plot_feature_importance(names, importances, title, top=20):
     fig.savefig(out, dpi=120)
     plt.close(fig)
     print(f"Özellik önemleri kaydedildi: {out}")
+
+
+def compare_models():
+    """results/*_metrics.json dosyalarını okuyup tablo + çubuk grafik olarak karşılaştırır."""
+    files = sorted(config.RESULTS_DIR.glob("*_metrics.json"))
+    if not files:
+        raise SystemExit("Karşılaştırılacak sonuç yok. Önce modelleri eğitin.")
+    rows = []
+    for f in files:
+        with open(f) as fh:
+            rows.append((f.stem.replace("_metrics", ""), json.load(fh)))
+    rows.sort(key=lambda r: r[1]["accuracy"], reverse=True)
+
+    keys = ["accuracy", "f1", "roc_auc"]
+    print(f"\n{'Model':22s} {'Doğruluk':>9s} {'F1':>7s} {'ROC-AUC':>8s}")
+    for name, m in rows:
+        print(f"{name:22s} {m['accuracy']:9.3f} {m['f1']:7.3f} {m['roc_auc']:8.3f}")
+
+    x = np.arange(len(keys))
+    w = 0.8 / len(rows)
+    fig, ax = plt.subplots(figsize=(8, 4.5))
+    for i, (name, m) in enumerate(rows):
+        bars = ax.bar(x + (i - (len(rows) - 1) / 2) * w, [m[k] for k in keys], w, label=name)
+        ax.bar_label(bars, fmt="%.3f", fontsize=8, padding=2)
+    ax.set_xticks(x, ["Doğruluk", "F1", "ROC-AUC"])
+    ax.set_ylim(0.5, 1.05)
+    ax.set_title("Test kümesinde model karşılaştırması")
+    ax.legend(loc="upper center", ncol=len(rows), frameon=False)
+    fig.tight_layout()
+    out = config.RESULTS_DIR / "model_comparison.png"
+    fig.savefig(out, dpi=120)
+    plt.close(fig)
+    print(f"Karşılaştırma grafiği kaydedildi: {out}")

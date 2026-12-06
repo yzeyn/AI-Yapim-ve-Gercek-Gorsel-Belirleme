@@ -18,6 +18,9 @@ from .data import load_split
 from .evaluate import report
 
 MEAN, STD = [0.485, 0.456, 0.406], [0.229, 0.224, 0.225]
+# Mimariye göre varsayılan öğrenme oranı (VGG16 büyük ve BatchNorm içermediği için daha düşük)
+DEFAULT_LR = {"resnet18": 3e-4, "efficientnet_b0": 3e-4, "vgg16": 1e-4}
+VGG16_TRAINABLE_FROM = 24  # features[24:] = 5. evrişim bloğu
 
 train_tf = transforms.Compose([
     transforms.RandomResizedCrop(config.CNN_INPUT, scale=(0.6, 1.0)),
@@ -54,6 +57,14 @@ def build_model(arch: str = "resnet18", pretrained: bool = True) -> nn.Module:
     elif arch == "efficientnet_b0":
         m = models.efficientnet_b0(weights=models.EfficientNet_B0_Weights.DEFAULT if pretrained else None)
         m.classifier[-1] = nn.Linear(m.classifier[-1].in_features, 2)
+    elif arch == "vgg16":
+        m = models.vgg16(weights=models.VGG16_Weights.DEFAULT if pretrained else None)
+        m.classifier[-1] = nn.Linear(m.classifier[-1].in_features, 2)
+        # VGG16 ~138M parametreli; küçük veri setinde aşırı öğrenmeyi ve CPU süresini azaltmak
+        # için ilk 4 evrişim bloğu donduruluyor, yalnızca 5. blok + sınıflandırıcı eğitiliyor.
+        for layer in m.features[:VGG16_TRAINABLE_FROM]:
+            for p in layer.parameters():
+                p.requires_grad = False
     else:
         raise ValueError(f"Bilinmeyen mimari: {arch}")
     return m
@@ -71,11 +82,12 @@ def predict_probs(model, loader, device):
     return torch.cat(probs).numpy(), torch.cat(ys).numpy()
 
 
-def train_cnn(arch="resnet18", epochs=12, batch_size=32, lr=3e-4, patience=4):
+def train_cnn(arch="resnet18", epochs=12, batch_size=32, lr=None, patience=4):
     torch.manual_seed(config.SEED)
+    lr = lr or DEFAULT_LR[arch]
     device = "cuda" if torch.cuda.is_available() else "cpu"
     torch.set_num_threads(max(1, torch.get_num_threads()))
-    print(f"Cihaz: {device} | Mimari: {arch}")
+    print(f"Cihaz: {device} | Mimari: {arch} | lr: {lr}")
 
     loaders = {}
     for split, tf, shuffle in (("train", train_tf, True), ("val", eval_tf, False),
@@ -89,7 +101,10 @@ def train_cnn(arch="resnet18", epochs=12, batch_size=32, lr=3e-4, patience=4):
     counts = np.bincount(y_train)
     weights = torch.tensor(len(y_train) / (2 * counts), dtype=torch.float32, device=device)
     criterion = nn.CrossEntropyLoss(weight=weights, label_smoothing=0.05)
-    optimizer = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-4)
+    params = [p for p in model.parameters() if p.requires_grad]
+    print(f"Eğitilen parametre: {sum(p.numel() for p in params) / 1e6:.1f}M / "
+          f"{sum(p.numel() for p in model.parameters()) / 1e6:.1f}M")
+    optimizer = torch.optim.AdamW(params, lr=lr, weight_decay=1e-4)
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs)
 
     history = {"loss": [], "val_auc": [], "val_acc": []}

@@ -12,22 +12,23 @@ from .features import extract_features
 IMG_EXT = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".gif", ".tif", ".tiff"}
 
 
-def _load_cnn():
+def _load_cnns():
+    """models/ altındaki tüm CNN modellerini (resnet18, vgg16, ...) yükler."""
     from .train_cnn import build_model, eval_tf
-    ckpts = sorted(config.MODELS_DIR.glob("cnn_*.pt"))
-    if not ckpts:
-        return None
-    ckpt = torch.load(ckpts[0], map_location="cpu")
-    model = build_model(ckpt["arch"], pretrained=False)
-    model.load_state_dict(ckpt["state_dict"])
-    model.eval()
+    predictors = []
+    for path in sorted(config.MODELS_DIR.glob("cnn_*.pt")):
+        ckpt = torch.load(path, map_location="cpu")
+        model = build_model(ckpt["arch"], pretrained=False)
+        model.load_state_dict(ckpt["state_dict"])
+        model.eval()
 
-    @torch.no_grad()
-    def predict(img):
-        x = eval_tf(img).unsqueeze(0)
-        p = torch.softmax(model(x), 1)[0, 1] + torch.softmax(model(torch.flip(x, [3])), 1)[0, 1]
-        return float(p / 2)
-    return f"CNN ({ckpt['arch']})", predict
+        @torch.no_grad()
+        def predict(img, model=model):
+            x = eval_tf(img).unsqueeze(0)
+            p = torch.softmax(model(x), 1)[0, 1] + torch.softmax(model(torch.flip(x, [3])), 1)[0, 1]
+            return float(p / 2)
+        predictors.append((f"CNN ({ckpt['arch']})", predict))
+    return predictors
 
 
 def _load_classic():
@@ -41,7 +42,7 @@ def _load_classic():
 
 
 def predict(target: str):
-    predictors = [p for p in (_load_classic(), _load_cnn()) if p]
+    predictors = [p for p in (_load_classic(),) if p] + _load_cnns()
     if not predictors:
         raise SystemExit("Eğitilmiş model yok. Önce `python main.py classic` veya `python main.py cnn`.")
 

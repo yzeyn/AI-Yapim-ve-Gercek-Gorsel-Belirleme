@@ -3,7 +3,8 @@
 Kullanım:
     python main.py prepare                 # veri setini indir, temizle, böl
     python main.py classic                 # klasik görüntü işleme + SVM / Random Forest
-    python main.py cnn [--arch resnet18]   # transfer öğrenme ile CNN
+    python main.py cnn [--arch resnet18|efficientnet_b0|vgg16]  # transfer öğrenme ile CNN
+    python main.py compare                 # kaydedilmiş test metriklerini karşılaştır
     python main.py predict <görsel|klasör> # tahmin
     python main.py all                     # prepare + classic + cnn
 """
@@ -22,14 +23,16 @@ def main():
     sub.add_parser("classic", help="Klasik özellik tabanlı modeli eğit")
 
     c = sub.add_parser("cnn", help="CNN modelini eğit")
-    c.add_argument("--arch", default="resnet18", choices=["resnet18", "efficientnet_b0"])
+    c.add_argument("--arch", default="resnet18", choices=["resnet18", "efficientnet_b0", "vgg16"])
     c.add_argument("--epochs", type=int, default=12)
     c.add_argument("--batch-size", type=int, default=32)
-    c.add_argument("--lr", type=float, default=3e-4)
+    c.add_argument("--lr", type=float, default=None,
+                   help="Öğrenme oranı (varsayılan: resnet18/efficientnet_b0 için 3e-4, vgg16 için 1e-4)")
 
     pr = sub.add_parser("predict", help="Görsel veya klasör için tahmin yap")
     pr.add_argument("target")
 
+    sub.add_parser("compare", help="Eğitilmiş modellerin test metriklerini karşılaştır")
     sub.add_parser("all", help="Tüm adımları sırayla çalıştır")
     args = parser.parse_args()
 
@@ -46,6 +49,9 @@ def main():
             train_cnn()
         else:
             train_cnn(args.arch, args.epochs, args.batch_size, args.lr)
+    if args.cmd == "compare":
+        from src.evaluate import compare_models
+        compare_models()
     if args.cmd == "predict":
         from src.predict import predict
         predict(args.target)
