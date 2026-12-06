@@ -13,7 +13,7 @@ pip install -r requirements.txt
 python main.py prepare            # indir, temizle (bozuk/kopya), 256x256 PNG'ye çevir, train/val/test böl (%70/15/15)
 python main.py classic            # Yöntem 1: el yapımı özellikler + SVM / Random Forest
 python main.py cnn                # Yöntem 2: ResNet18 transfer öğrenme
-python main.py cnn --arch vgg16   # Yöntem 2: VGG16 transfer öğrenme (--arch efficientnet_b0 de seçilebilir)
+python main.py cnn --arch vgg16   # Yöntem 3: VGG16 transfer öğrenme (--arch efficientnet_b0 de seçilebilir)
 python main.py compare            # eğitilmiş modellerin test metriklerini karşılaştır (tablo + grafik)
 python main.py predict foto.jpg   # tek görsel veya klasör için tahmin (eğitilmiş tüm modeller + ortalamaları)
 ```
