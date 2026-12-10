@@ -27,7 +27,7 @@ def _load_cnns():
             x = eval_tf(img).unsqueeze(0)
             p = torch.softmax(model(x), 1)[0, 1] + torch.softmax(model(torch.flip(x, [3])), 1)[0, 1]
             return float(p / 2)
-        predictors.append((f"CNN ({ckpt['arch']})", predict))
+        predictors.append((f"CNN ({ckpt['arch']})", f"cnn_{ckpt['arch']}", predict))
     return predictors
 
 
@@ -37,12 +37,21 @@ def _load_classic():
         return None
     bundle = joblib.load(path)
     model = bundle["model"]
-    return (f"Klasik ({bundle['name']})",
+    return (f"Klasik ({bundle['name']})", f"klasik_{bundle['name'].lower().replace(' ', '_')}",
             lambda img: float(model.predict_proba(extract_features(np.asarray(img))[None])[0, 1]))
 
 
+def load_predictors():
+    """(görünen ad, metrik anahtarı, fonksiyon) üçlülerini döndürür.
+
+    Fonksiyon 256x256 RGB PIL görseli alır ve P(yapay zeka) döndürür; metrik anahtarı
+    results/<anahtar>_metrics.json dosyasıyla eşleşir.
+    """
+    return [p for p in (_load_classic(),) if p] + _load_cnns()
+
+
 def predict(target: str):
-    predictors = [p for p in (_load_classic(),) if p] + _load_cnns()
+    predictors = load_predictors()
     if not predictors:
         raise SystemExit("Eğitilmiş model yok. Önce `python main.py classic` veya `python main.py cnn`.")
 
@@ -53,7 +62,7 @@ def predict(target: str):
         img = resize_center_crop(load_rgb(f))
         print(f"\n{f.name}")
         probs = []
-        for name, fn in predictors:
+        for name, _, fn in predictors:
             p = fn(img)
             probs.append(p)
             print(f"  {name:28s} P(yapay zeka) = {p:.3f}  -> {config.CLASS_NAMES[int(p >= 0.5)]}")

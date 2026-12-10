@@ -4,6 +4,7 @@ Kullanım:
     python main.py prepare                 # veri setini indir, temizle, böl
     python main.py classic                 # klasik görüntü işleme + SVM / Random Forest
     python main.py cnn [--arch resnet18|efficientnet_b0|vgg16]  # transfer öğrenme ile CNN
+    python main.py gui                     # görsel seçip modelleri karşılaştıran arayüz
     python main.py compare                 # kaydedilmiş test metriklerini karşılaştır
     python main.py predict <görsel|klasör> # tahmin
     python main.py all                     # prepare + classic + cnn
@@ -32,6 +33,9 @@ def main():
     pr = sub.add_parser("predict", help="Görsel veya klasör için tahmin yap")
     pr.add_argument("target")
 
+    g = sub.add_parser("gui", help="Görsel seçip tüm modellerle karşılaştırmalı değerlendiren arayüz")
+    g.add_argument("image", nargs="?", help="Açılışta değerlendirilecek görsel yolu (opsiyonel)")
+
     sub.add_parser("compare", help="Eğitilmiş modellerin test metriklerini karşılaştır")
     sub.add_parser("all", help="Tüm adımları sırayla çalıştır")
     args = parser.parse_args()
@@ -55,6 +59,9 @@ def main():
     if args.cmd == "predict":
         from src.predict import predict
         predict(args.target)
+    if args.cmd == "gui":
+        from src.gui import run_gui
+        run_gui(args.image)
 
 
 if __name__ == "__main__":

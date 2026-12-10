@@ -16,6 +16,7 @@ python main.py cnn                # Yöntem 2: ResNet18 transfer öğrenme
 python main.py cnn --arch vgg16   # Yöntem 3: VGG16 transfer öğrenme (--arch efficientnet_b0 de seçilebilir)
 python main.py compare            # eğitilmiş modellerin test metriklerini karşılaştır (tablo + grafik)
 python main.py predict foto.jpg   # tek görsel veya klasör için tahmin (eğitilmiş tüm modeller + ortalamaları)
+python main.py gui                # arayüz: "Görsel Seç" ile bilgisayardan görsel seç, 3 modelin sonuçlarını karşılaştır
 ```
 
 ## Yöntemler
