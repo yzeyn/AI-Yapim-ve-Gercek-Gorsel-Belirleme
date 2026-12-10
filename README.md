@@ -19,6 +19,17 @@ python main.py predict foto.jpg   # tek görsel veya klasör için tahmin (eğit
 python main.py gui                # arayüz: "Görsel Seç" ile bilgisayardan görsel seç, 3 modelin sonuçlarını karşılaştır
 ```
 
+## Arayüz
+`python main.py gui` ile açılan arayüzde **Görsel Seç** ile bilgisayardan bir görsel seçilir. Görsel üç modelle
+(Klasik SVM, ResNet18, VGG16) değerlendirilir. Sonuçlar, modellerin test kümesi metrikleriyle birlikte tabloda,
+olasılıklar ise karar eşiğine (0.5) göre grafikte karşılaştırılır. Nihai karar, üç modelin olasılık ortalamasıdır
+(ensemble).
+
+![Arayüz ekran görüntüsü](docs/arayuz.png)
+
+*Örnek: test kümesindeki gerçek bir görselde Klasik ve ResNet18 modelleri "Gerçek", VGG16 ise "Yapay Zeka" diyor.
+Ortalama 0.406 olduğu için nihai karar "Gerçek".*
+
 ## Yöntemler
 **1. Klasik görüntü işleme (63 özellik)**: FFT radyal güç spektrumu, gürültü kalıntısı istatistikleri
 (görüntü − medyan filtre), LBP ve GLCM doku özellikleri, RGB/HSV renk istatistikleri, renklilik,
